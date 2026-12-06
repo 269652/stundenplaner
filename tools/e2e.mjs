@@ -60,7 +60,7 @@ await page.mouse.move(fri.x, slotY[4], { steps: 6 });
 await page.mouse.up();
 await page.waitForSelector('dialog[open]');
 check('Aufziehen öffnet Dialog „Neue Stunde“', (await page.textContent('dialog[open] h3')) === 'Neue Stunde');
-check('Dialog füllt Lehrkraft automatisch vor', (await page.$$('dialog[open] .chips .chip.big')).length >= 2);
+check('Dialog füllt Lehrkraft automatisch vor', (await page.$$('dialog[open] .mrow')).length >= 2);
 await shot('e2e-dialog');
 await page.click('dialog[open] .btn.primary');
 s = await S();
