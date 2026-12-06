@@ -2,7 +2,10 @@
 // `commit` bekommt eine reine Funktion (alt → neu); gleicher Verweis = keine Änderung.
 import { normalizeState } from './model.js';
 
-export function createStore({ initial, storage = globalThis.localStorage, key = 'stundenplaner.v1', limit = 100 }) {
+/** localStorage kann schon beim Zugriff werfen (privater Modus, Sandbox) → dann ohne Persistenz weiterarbeiten. */
+const defaultStorage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
+
+export function createStore({ initial, storage = defaultStorage(), key = 'stundenplaner.v1', limit = 100 }) {
   let state = initial;
   try {
     const saved = storage?.getItem(key);

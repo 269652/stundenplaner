@@ -69,3 +69,17 @@ test('Export/Import Rundlauf; fehlerhafte Datei wird abgelehnt', () => {
   const bad = JSON.parse(exportJSON(s)); bad.lessons[0].teacherIds = ['ghost'];
   assert.ok(importJSON(JSON.stringify(bad)).problems.length > 0);
 });
+
+test('läuft ohne Absturz, wenn localStorage schon beim Zugriff wirft (privater Modus / Sandbox)', () => {
+  const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    const st = createStore({ initial: miniState() });
+    st.commit(s => withLessons(s, les(0, 0, 1, 'de', ['F11'], ['A'])));
+    assert.equal(st.getState().lessons.length, 1);
+    st.undo();
+    assert.equal(st.getState().lessons.length, 0);
+  } finally {
+    if (desc) Object.defineProperty(globalThis, 'localStorage', desc); else delete globalThis.localStorage;
+  }
+});

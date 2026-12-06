@@ -13,7 +13,7 @@ import { renderDaten } from './daten.js';
 
 const KEY = 'stundenplaner.v1';
 let firstVisit = false;
-try { firstVisit = !localStorage.getItem(KEY); } catch { /* privater Modus */ }
+try { firstVisit = !globalThis.localStorage.getItem(KEY); } catch { firstVisit = true; /* privater Modus: kein Speicher */ }
 const store = createStore({ initial: firstVisit ? createDemoState() : createEmptyState(), key: KEY });
 
 const ui = { plan: defaultPlanUi(), vertretung: defaultVertretungUi(), analyse: defaultAnalyseUi(), focusIds: null, rerender: () => render() };
