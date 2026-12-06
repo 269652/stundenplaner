@@ -1,4 +1,4 @@
-import { h, openDialog, field, select, toast, confirmDialog } from './dom.js';
+import { h, openDialog, field, select, toast, confirmDialog, segmented, initials } from './dom.js';
 import { addItem, updateItem, removeItem, newId } from '../core/model.js';
 import { findOrCreateKurs, allStufen, familien, kurse } from '../core/groups.js';
 import { detectConflicts, CONFLICT_TYPES } from '../core/conflicts.js';
@@ -52,11 +52,16 @@ export function openLessonDialog(store, { lessonId = null, defaults = {} } = {})
           : h('li', { class: 'ok' }, '✓ Keine Konflikte'));
       };
 
-      const classChips = () => h('div', { class: 'chips' }, f.classes.map((c, i) =>
-        h('span', { class: 'chip big' },
-          classOf(ws, c.classId)?.kind === 'kurs' ? '◧ ' : '', classOf(ws, c.classId)?.name ?? c.classId,
-          select([{ value: 1, label: 'ganz' }, { value: 0.5, label: 'halb' }, { value: 0.25, label: '¼' }], c.share, v => { c.share = +v; redraw(); }, { class: 'mini' }),
-          h('button', { class: 'x', title: 'entfernen', onclick: () => { f.classes.splice(i, 1); redraw(); } }, '×'))));
+      const SHARES = [{ value: 1, label: 'ganz' }, { value: 0.5, label: 'halb' }, { value: 0.25, label: '¼' }];
+      const classRows = () => h('div', { class: 'rows' }, f.classes.length ? f.classes.map((c, i) => {
+        const cl = classOf(ws, c.classId), isKurs = cl?.kind === 'kurs';
+        const detail = isKurs ? (cl.members || []).map(m => `${classOf(ws, m.classId)?.name ?? '?'} ${Math.round(m.share * 100)} %`).join(' · ') : `Stufe ${(cl?.stufen || []).join('+') || '–'}${cl?.size ? ` · ${cl.size} Kinder` : ''}`;
+        return h('div', { class: 'mrow' },
+          h('span', { class: 'swatch-dot', style: { background: cl?.color || '#94a3b8' } }),
+          h('div', { class: 'minfo' }, h('div', { class: 'mname' }, cl?.name ?? c.classId, isKurs ? h('span', { class: 'tag kurs' }, 'Kurs') : null), h('div', { class: 'msub' }, detail)),
+          segmented(SHARES, c.share, v => { c.share = +v; redraw(); }),
+          h('button', { class: 'icon-btn sm', title: 'Entfernen', onclick: () => { f.classes.splice(i, 1); redraw(); } }, '✕'));
+      }) : h('div', { class: 'empty' }, 'Noch keine Klasse gewählt'));
 
       const teacherSection = () => {
         const ranked = rankTeachers(ws, { subjectId: f.subjectId, classes: f.classes, day: f.day, start: f.start, length: f.length, ignoreLessonId: lessonId });
@@ -64,12 +69,19 @@ export function openLessonDialog(store, { lessonId = null, defaults = {} } = {})
           const t = teacherOf(ws, r.teacherId);
           return { value: r.teacherId, label: `${r.eligible ? '✓' : '⛔'} ${t.name}${r.qualified ? '' : ' (anderes Fach)'}${r.reasons.length ? ' · ' + r.reasons.join(', ') : ''}${r.eligible ? '' : ' – nicht frei'}` };
         })];
+        const rowOf = id => ranked.find(r => r.teacherId === id);
         return h('div', null,
-          h('div', { class: 'chips' }, f.teacherIds.map((id, i) => h('span', { class: 'chip big' }, teacherOf(ws, id)?.name ?? id,
-            h('button', { class: 'x', onclick: () => { autoTeacher = false; f.teacherIds.splice(i, 1); redraw(); } }, '×'))),
-          !f.teacherIds.length ? h('span', { class: 'muted' }, 'keine Lehrkraft') : null),
-          h('div', { class: 'row' },
-            select(opts, '', v => { if (v) { autoTeacher = false; f.teacherIds.push(v); redraw(); } }),
+          h('div', { class: 'rows' }, f.teacherIds.length ? f.teacherIds.map((id, i) => {
+            const t = teacherOf(ws, id), r = rowOf(id);
+            return h('div', { class: 'mrow' },
+              h('span', { class: 'avatar' }, initials(t?.name)),
+              h('div', { class: 'minfo' }, h('div', { class: 'mname' }, t?.name ?? id),
+                h('div', { class: 'msub' }, [r?.qualified ? 'Fach ✓' : 'anderes Fach', ...(r?.reasons || []).filter(x => x !== 'Fach')].join(' · '))),
+              r && !r.eligible ? h('span', { class: 'tag bad' }, 'nicht frei') : r?.qualified === false ? h('span', { class: 'tag warn' }, 'Fach fehlt') : h('span', { class: 'tag ok' }, 'frei'),
+              h('button', { class: 'icon-btn sm', title: 'Entfernen', onclick: () => { autoTeacher = false; f.teacherIds.splice(i, 1); redraw(); } }, '✕'));
+          }) : h('div', { class: 'empty' }, 'Keine Lehrkraft zugewiesen')),
+          h('div', { class: 'row tight' },
+            select(opts, '', v => { if (v) { autoTeacher = false; f.teacherIds.push(v); redraw(); } }, { class: 'grow' }),
             h('button', { class: 'btn', title: 'Beste freie, qualifizierte Lehrkraft eintragen', onclick: () => { autoTeacher = true; f.teacherIds = []; redraw(); } }, '✨ Automatisch')));
       };
 
@@ -89,10 +101,11 @@ export function openLessonDialog(store, { lessonId = null, defaults = {} } = {})
           h('div', { class: 'grid2' },
             field('Fach', select(ws.subjects.map(s => ({ value: s.id, label: s.name })), f.subjectId, v => { f.subjectId = v; redraw(); })),
             field('Raum', h('input', { value: f.room, oninput: e => { f.room = e.target.value; }, onchange: redraw, placeholder: 'optional' }))),
-          field('Klassen / Kurse', h('div', null, classChips(),
-            h('div', { class: 'row' },
-              select(classOpts, '', v => { if (v) { f.classes.push({ classId: v, share: 1 }); redraw(); } }),
-              h('span', { class: 'muted' }, 'oder aus Fach + Stufe:'),
+          field('Klassen / Kurse', h('div', null, classRows(),
+            h('div', { class: 'row tight' },
+              select(classOpts, '', v => { if (v) { f.classes.push({ classId: v, share: 1 }); redraw(); } }, { class: 'grow' })),
+            h('div', { class: 'row tight sub' },
+              h('span', { class: 'muted' }, 'Oder Kurs aus Fach + Stufe bilden:'),
               select(allStufen(ws).map(s => ({ value: s, label: `Stufe ${s}` })), stufePick, v => { stufePick = +v; }),
               h('button', { class: 'btn', onclick: () => {
                 try {
@@ -112,7 +125,7 @@ export function openLessonDialog(store, { lessonId = null, defaults = {} } = {})
           field('Notiz', h('input', { value: f.note, oninput: e => { f.note = e.target.value; }, placeholder: 'optional' })),
           h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.locked, onchange: e => { f.locked = e.target.checked; } }), ' Fixiert (bleibt beim Optimieren und Ziehen unverändert)'),
           conflictList(),
-          h('div', { class: 'row end' },
+          h('div', { class: 'row end foot' },
             existing ? h('button', { class: 'btn danger', onclick: async () => { if (await confirmDialog('Diese Stunde löschen?')) { store.commit(s => removeItem(s, 'lessons', existing.id)); close(); } } }, 'Löschen') : null,
             existing ? h('button', { class: 'btn', onclick: () => { store.commit(s => addItem(s, 'lessons', { ...structuredClone(existing), id: newId('l') }).state); toast('Dupliziert (selber Slot – bitte verschieben)'); close(); } }, 'Duplizieren') : null,
             h('span', { class: 'spacer' }),

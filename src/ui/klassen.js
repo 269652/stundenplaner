@@ -1,4 +1,4 @@
-import { h, openDialog, field, select, toast, confirmDialog } from './dom.js';
+import { h, openDialog, field, select, toast, confirmDialog, segmented } from './dom.js';
 import { addItem, updateItem, removeItem } from '../core/model.js';
 import { familien, kurse, findOrCreateKurs, allStufen } from '../core/groups.js';
 import { classOf, subjectOf } from './common.js';
@@ -58,11 +58,17 @@ export function renderKlassen(root, { store }) {
         h('div', { class: 'grid2' }, field('Name', h('input', { value: c.name, oninput: e => { c.name = e.target.value; }, placeholder: 'z. B. Religion F11/F12' })),
           field('Fach', select(state.subjects.map(s => ({ value: s.id, label: s.name })), c.subjectId, v => { c.subjectId = v; }))),
         field('Zusammensetzung (Anteile der Familienklassen)', h('div', null,
-          c.members.map((m, i) => h('div', { class: 'row' }, select(fams.map(f => ({ value: f.id, label: f.name })), m.classId, v => { m.classId = v; }),
-            select([{ value: 1, label: 'ganze Klasse' }, { value: 0.5, label: 'halbe Klasse' }, { value: 0.25, label: 'Viertel' }], m.share, v => { m.share = +v; }),
-            h('button', { class: 'btn small', onclick: () => { c.members.splice(i, 1); draw(); } }, '×'))),
-          h('button', { class: 'btn small', onclick: () => { const used = new Set(c.members.map(m => m.classId)); const f = fams.find(x => !used.has(x.id)) ?? fams[0]; if (f) { c.members.push({ classId: f.id, share: 0.5 }); draw(); } } }, '＋ Klasse'))),
-        h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'Abbrechen'), h('button', { class: 'btn primary', onclick: () => {
+          h('div', { class: 'rows' }, c.members.length ? c.members.map((m, i) => {
+            const f = classOf(state, m.classId);
+            return h('div', { class: 'mrow' },
+              h('span', { class: 'swatch-dot', style: { background: f?.color || '#94a3b8' } }),
+              h('div', { class: 'minfo' }, select(fams.map(x => ({ value: x.id, label: x.name })), m.classId, v => { m.classId = v; draw(); }, { class: 'plain' }),
+                h('div', { class: 'msub' }, `Stufe ${(f?.stufen || []).join('+') || '–'}${f?.size ? ` · ca. ${Math.round(f.size * m.share)} von ${f.size} Kindern` : ''}`)),
+              segmented([{ value: 1, label: 'ganz' }, { value: 0.5, label: 'halb' }, { value: 0.25, label: '¼' }], m.share, v => { m.share = +v; draw(); }),
+              h('button', { class: 'icon-btn sm', title: 'Entfernen', onclick: () => { c.members.splice(i, 1); draw(); } }, '✕'));
+          }) : h('div', { class: 'empty' }, 'Noch keine Klasse in diesem Kurs')),
+          h('button', { class: 'btn small', onclick: () => { const used = new Set(c.members.map(m => m.classId)); const f = fams.find(x => !used.has(x.id)) ?? fams[0]; if (f) { c.members.push({ classId: f.id, share: 0.5 }); draw(); } } }, '＋ Klasse hinzufügen'))),
+        h('div', { class: 'row end foot' }, h('button', { class: 'btn', onclick: close }, 'Abbrechen'), h('button', { class: 'btn primary', onclick: () => {
           if (!c.name.trim() || !c.members.length) return toast('Name und mindestens eine Klasse nötig.', 'bad');
           c.stufen = [...new Set(c.members.flatMap(m => classOf(state, m.classId)?.stufen ?? []))].sort();
           c.color = subjectOf(state, c.subjectId)?.color ?? c.color;

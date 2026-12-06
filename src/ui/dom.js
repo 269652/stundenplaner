@@ -79,3 +79,11 @@ export const textColor = hex => {
   const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#111827' : '#ffffff';
 };
+
+/** Segment-Auswahl (z. B. ganz | halb | ¼). */
+export function segmented(options, value, onchange) {
+  return h('div', { class: 'segs sm', role: 'group' }, options.map(o =>
+    h('button', { type: 'button', class: `seg ${String(o.value) === String(value) ? 'on' : ''}`, onclick: () => onchange(o.value) }, o.label)));
+}
+
+export const initials = name => (name || '?').split(/\s+/).map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
