@@ -3,7 +3,7 @@ import { renderCalendar } from './calendar.js';
 import { openLessonDialog } from './lessonDialog.js';
 import { updateItem, addItem } from '../core/model.js';
 import { detectConflicts, wouldConflict, CONFLICT_TYPES } from '../core/conflicts.js';
-import { missingLessons, suggestSlots } from '../core/suggest.js';
+import { missingLessons, suggestSlots, chunkLength } from '../core/suggest.js';
 import { autoFill } from '../core/autoplan.js';
 import { optimize } from '../core/optimizer.js';
 import { familien, kurse } from '../core/groups.js';
@@ -161,17 +161,18 @@ export function renderPlan(root, { store, ui }) {
     let miss = missingLessons(state);
     if (p.mode === 'klasse') miss = miss.filter(m => m.classId === p.entity || !fams.some(f => f.id === p.entity));
     const place = (m, slot) => {
-      store.commit(s => addItem(s, 'lessons', { day: slot.day, start: slot.start, length: 1, subjectId: m.subjectId, classes: [{ classId: m.classId, share: 1 }], teacherIds: [slot.teacherId] }).state);
-      toast(`${subjectOf(state, m.subjectId)?.name} für ${classOf(state, m.classId)?.name}: ${slotLabel(state, slot.day, slot.start)}`, 'ok');
+      store.commit(s => addItem(s, 'lessons', { day: slot.day, start: slot.start, length: slot.length, subjectId: m.subjectId, classes: [{ classId: m.classId, share: 1 }], teacherIds: [slot.teacherId] }).state);
+      toast(`${subjectOf(state, m.subjectId)?.name} für ${classOf(state, m.classId)?.name}: ${slotLabel(state, slot.day, slot.start, slot.length)}`, 'ok');
     };
     panelBody = h('div', null,
       h('p', { class: 'muted small' }, 'Fehlende Stunden laut Stundentafel – Klick auf einen Zeitvorschlag trägt die Stunde samt passender Lehrkraft ein.'),
       miss.length ? miss.slice(0, 24).map(m => {
-        const sg = suggestSlots(state, { subjectId: m.subjectId, classes: [{ classId: m.classId, share: 1 }], length: 1, limit: 3 });
         const subj = subjectOf(state, m.subjectId);
+        const len = chunkLength(subj, m.missing);
+        const sg = suggestSlots(state, { subjectId: m.subjectId, classes: [{ classId: m.classId, share: 1 }], length: len, limit: 3 });
         return h('div', { class: 'sug' },
-          h('div', { class: 'sug-head' }, h('span', { class: 'dot', style: { background: subj?.color } }), h('b', null, subj?.name), ' · ', classOf(state, m.classId)?.name, h('span', { class: 'pill' }, `${m.missing}× fehlt`)),
-          h('div', { class: 'chips' }, sg.length ? sg.map(s => h('button', { class: 'chip btn-chip', title: `mit ${teacherOf(state, s.teacherId)?.name}`, onclick: () => place(m, s) }, `${slotLabel(state, s.day, s.start)} · ${teacherOf(state, s.teacherId)?.short}`)) : h('span', { class: 'muted small' }, 'kein freier Slot')));
+          h('div', { class: 'sug-head' }, h('span', { class: 'dot', style: { background: subj?.color } }), h('b', null, subj?.name), ' · ', classOf(state, m.classId)?.name, h('span', { class: 'pill' }, len > 1 ? `${m.missing} Std. fehlen · Block ${len}` : `${m.missing}× fehlt`)),
+          h('div', { class: 'chips' }, sg.length ? sg.map(s => h('button', { class: 'chip btn-chip', title: `mit ${teacherOf(state, s.teacherId)?.name}`, onclick: () => place(m, s) }, `${slotLabel(state, s.day, s.start, s.length)} · ${teacherOf(state, s.teacherId)?.short}`)) : h('span', { class: 'muted small' }, 'kein freier Slot')));
       }) : h('div', { class: 'okbox' }, '✓ Stundentafel erfüllt'));
   } else if (p.panel === 'konflikte') {
     panelBody = conflicts.length ? h('div', null, ['error', 'warn'].map(sev => {

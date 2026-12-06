@@ -7,6 +7,9 @@ export const DEFAULT_WEIGHTS = {
   overMaxDay: 50, teacherGaps: 8, classGaps: 10, lateCore: 1,
 };
 
+/** Blockfächer (Freiarbeit) mit „vormittags“ zählen beim späten Start ×4. */
+const BLOCK_MORNING_FACTOR = 4;
+
 function mulberry32(a) {
   return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -19,7 +22,7 @@ function makeCost(state, weights) {
   const nP = state.settings.periods.length, nD = state.settings.days;
   const exp = new Map(state.lessons.map(l => [l.id, expandClasses(state, l.classes)]));
   const tBy = new Map(state.teachers.map(t => [t.id, t]));
-  const morning = new Set(state.subjects.filter(s => s.preferMorning).map(s => s.id));
+  const morning = new Map(state.subjects.filter(s => s.preferMorning).map(s => [s.id, s.blockLength > 1 ? BLOCK_MORNING_FACTOR : 1]));
   return lessons => {
     const parts = { teacherDouble: 0, classOverbook: 0, blocked: 0, outOfRange: 0, overMaxDay: 0, teacherGaps: 0, classGaps: 0, lateCore: 0 };
     const tSlot = new Map(), cSlot = new Map(), tDay = new Map(), cDay = new Map();
@@ -36,7 +39,7 @@ function makeCost(state, weights) {
           const k = `${c.classId}|${l.day}|${p}`; cSlot.set(k, (cSlot.get(k) ?? 0) + c.share);
           const dk = `${c.classId}|${l.day}`; if (!cDay.has(dk)) cDay.set(dk, new Set()); cDay.get(dk).add(p);
         }
-        if (morning.has(l.subjectId)) parts.lateCore += l.start;
+        if (morning.has(l.subjectId)) parts.lateCore += l.start * morning.get(l.subjectId);
       }
     }
     for (const n of tSlot.values()) if (n > 1) parts.teacherDouble += n - 1;

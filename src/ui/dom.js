@@ -83,7 +83,7 @@ export const textColor = hex => {
 /** Segment-Auswahl (z. B. ganz | halb | ¼). */
 export function segmented(options, value, onchange) {
   return h('div', { class: 'segs sm', role: 'group' }, options.map(o =>
-    h('button', { type: 'button', class: `seg ${String(o.value) === String(value) ? 'on' : ''}`, onclick: () => onchange(o.value) }, o.label)));
+    h('button', { type: 'button', dataset: { v: o.value }, class: `seg ${String(o.value) === String(value) ? 'on' : ''}`, onclick: () => onchange(o.value) }, o.label)));
 }
 
 export const initials = name => (name || '?').split(/\s+/).map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();

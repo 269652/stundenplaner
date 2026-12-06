@@ -78,10 +78,21 @@ Ein Slot ist möglich, wenn alle beteiligten Klassen frei sind (Anteil-Summe ≤
 * Kernfach (`preferMorning`): `+(Stunden − Start) × 3`, sonst `+Start` (Kernfächer früh, Musik/Sport später),
 * pro beteiligter Klasse mit bereits vorhandenen Stunden am Tag: Anschluss **+8**, sonst (neue Hohlstunde) **−15**, `−2` je vorhandener Tagesstunde (gleichmäßige Verteilung), `−12` wenn das Fach dort schon liegt.
 
+### Blockfächer (Freiarbeit)
+
+Ein Fach mit `blockLength > 1` ist ein **Blockfach** – typisch die Freiarbeit der Montessori-Schule: sie läuft als *eine* zusammenhängende Stunde mit *einer* Lehrkraft statt als verstreute Einzelstunden.
+
+* Einstellung im Reiter „Fächer & Stundentafel“ (*Block am Stück*: Einzelstunden, 2, 3 oder 4 Stunden).
+* **Neue Stunde**: Wählt man ein Blockfach, ist die Dauer automatisch die Blocklänge (änderbar).
+* **Chunk-Regel** (`chunkLength`): Die nächste zu planende Einheit hat `min(Blocklänge, fehlende Stunden)`; Freiarbeit 5 h bei Blocklänge 3 ergibt also **3 + 2**.
+* **Auto-Planung und Vorschläge** planen Blockfächer zuerst, als zusammenhängenden Block mit einer Lehrkraft; findet sich keine freie Folge dieser Länge, wird schrittweise kürzer (bis 1) geplant. Blöcke desselben Fachs verteilen sich über verschiedene Tage (Abzug −12 für „Fach liegt dort schon“).
+* **Optimierer**: Der Malus „Kernfach spät“ wird für Blockfächer mit `preferMorning` mit Faktor **4** gewichtet, damit die Freiarbeit am Vormittag bleibt.
+* Die Stundentafel bleibt in Stunden (Freiarbeit 5 = ein 3er- plus ein 2er-Block).
+
 ### Automatische Planung (`autoFill`, „🪄 Fehlende planen“)
 
 1. Fehlende Stunden aus der Stundentafel bestimmen.
-2. Knappe Fächer zuerst (wenige qualifizierte Lehrkräfte), dann die größte Lücke.
+2. Blockfächer zuerst, dann knappe Fächer (wenige qualifizierte Lehrkräfte), dann die größte Lücke.
 3. **Reihum**: pro Runde nur *eine* Stunde je (Klasse, Fach), damit keine Klasse die besten Slots belegt.
 4. Je Stunde der beste Zeitvorschlag unter Einhaltung des **Deputats** (hart in der Auto-Planung).
 5. Nicht Platzierbares landet in `failed` (Klasse, Fach, Anzahl). Das Verfahren ist **deterministisch** und verändert den Eingangszustand nie.
@@ -128,7 +139,7 @@ Der Kalender zeigt Abwesenheiten (Schalter „Abwesenheiten“): gestreift = Ver
 | Tagesmaximum | 50 | je Stunde über Maximum |
 | **Hohlstunde** Lehrkraft | 8 | freie Raster-Stunden zwischen erster und letzter Stunde des Tages |
 | Hohlstunde Klasse | 10 | analog je Familienklasse |
-| Kernfach spät | 1 | Start-Index je Stunde eines `preferMorning`-Fachs |
+| Kernfach spät | 1 (Blockfach ×4) | Start-Index je Stunde eines `preferMorning`-Fachs |
 
 `optimize` verbessert den Plan mit **Simulated Annealing**: Zug = Stunde auf zufälligen Tag/Start verschieben (70 %) oder zwei gleich lange Stunden tauschen (30 %); Annahme bei Verbesserung, sonst mit Wahrscheinlichkeit `exp(−Δ/T)`, `T = max(0,05; 30 × (1 − i/N))`. Standard: 8000 Iterationen im UI. Eigenschaften (alle getestet): **fixierte Stunden** (`locked`) bleiben stehen, mit `teacherId` werden nur Stunden dieser Lehrkraft bewegt, gleicher `seed` ⇒ gleiches Ergebnis, nie schlechter als der Ausgangsplan, Eingangszustand bleibt unverändert.
 

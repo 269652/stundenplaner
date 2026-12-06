@@ -21,42 +21,54 @@ await page.goto(`${base}/#plan`);
 await page.waitForSelector('.lesson');
 let s = await S();
 
-// 1) Verschieben per Drag & Drop (Klassenansicht F11: Mo 1. Std. → Mi 1. Std.)
+// 1) Verschieben per Drag & Drop (Klassenansicht F11: Einzelstunde einen Tag nach rechts, gleiche Stunde)
 const f11 = s.classes.find(c => c.name === 'F11').id;
-const mover = s.lessons.find(l => l.classes.length === 1 && l.classes[0].classId === f11 && l.day === 0 && l.start === 0);
+const mover = s.lessons.find(l => l.classes.length === 1 && l.classes[0].classId === f11 && l.length === 1 && l.day <= 3 && l.start <= 4 && !l.locked);
 const cols = await page.$$eval('.cal-col', els => els.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
 const blk = await rectOf(`.lesson[data-id="${mover.id}"]`);
 await page.mouse.move(blk.x + blk.w / 2, blk.y + 20);
 await page.mouse.down();
-await page.mouse.move(cols[2].x + cols[2].w / 2, cols[2].y + 20, { steps: 12 });
+await page.mouse.move(cols[mover.day + 1].x + cols[mover.day + 1].w / 2, blk.y + 20, { steps: 12 });
 await shot('e2e-dragging');
 await page.mouse.up();
 let m2 = (await S()).lessons.find(l => l.id === mover.id);
-check('Drag verschiebt Stunde Mo→Mi (1. Std.)', m2.day === 2 && m2.start === 0, JSON.stringify(m2));
+check('Drag verschiebt Stunde einen Tag weiter', m2.day === mover.day + 1 && m2.start === mover.start, JSON.stringify(m2));
 
 // 2) Undo
 await page.evaluate(() => window.__stundenplaner.store.undo());
 m2 = (await S()).lessons.find(l => l.id === mover.id);
-check('Undo stellt Position wieder her', m2.day === 0 && m2.start === 0);
+check('Undo stellt Position wieder her', m2.day === mover.day && m2.start === mover.start);
 
 // 3) Dauer ändern per Resize-Griff
 await page.waitForSelector(`.lesson[data-id="${mover.id}"] .resize`);
 const rb = await page.$eval(`.lesson[data-id="${mover.id}"] .resize`, e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 4 }; });
-const p2 = await page.$eval('.slot[data-p="1"]', e => e.getBoundingClientRect().top + 10);
+const nextSlotY = await page.evaluate(([d, p]) => { const r = document.querySelectorAll('.cal-col')[d].querySelectorAll('.slot')[p + 1].getBoundingClientRect(); return r.top + 10; }, [mover.day, mover.start]);
 await page.mouse.move(rb.x, rb.y);
 await page.mouse.down();
-await page.mouse.move(rb.x, p2, { steps: 8 });
+await page.mouse.move(rb.x, nextSlotY, { steps: 8 });
 await page.mouse.up();
 check('Resize verlängert auf 2 Stunden', (await S()).lessons.find(l => l.id === mover.id).length === 2);
 await page.evaluate(() => window.__stundenplaner.store.undo());
 
 // 4) Neue Stunde durch Aufziehen (Freitag 4.–5. Std.)
 const before = (await S()).lessons.length;
-const fri = await page.$$eval('.cal-col', els => { const r = els[4].getBoundingClientRect(); return { x: r.x + r.width / 2 }; });
-const slotY = await page.$$eval('.cal-col', els => [...els[4].querySelectorAll('.slot')].map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
-await page.mouse.move(fri.x, slotY[3]);
+// freie Doppel-Slots (zwei aufeinanderfolgende Felder ohne Block) aus dem DOM bestimmen
+const free = await page.evaluate(() => {
+  const overlap = (a, b) => a.top < b.bottom && b.top < a.bottom;
+  const out = [];
+  document.querySelectorAll('.cal-col').forEach((col, d) => {
+    const lessons = [...col.querySelectorAll('.lesson')].map(l => l.getBoundingClientRect());
+    const slots = [...col.querySelectorAll('.slot')].map(e => e.getBoundingClientRect());
+    for (let p = 0; p + 1 < slots.length; p++) {
+      if (![slots[p], slots[p + 1]].some(sl => lessons.some(l => overlap(l, sl)))) out.push({ d, p, x: slots[p].left + slots[p].width / 2, y1: slots[p].top + slots[p].height / 2, y2: slots[p + 1].top + slots[p + 1].height / 2 });
+    }
+  });
+  return out;
+});
+const spot = free[0];
+await page.mouse.move(spot.x, spot.y1);
 await page.mouse.down();
-await page.mouse.move(fri.x, slotY[4], { steps: 6 });
+await page.mouse.move(spot.x, spot.y2, { steps: 6 });
 await page.mouse.up();
 await page.waitForSelector('dialog[open]');
 check('Aufziehen öffnet Dialog „Neue Stunde“', (await page.textContent('dialog[open] h3')) === 'Neue Stunde');
@@ -65,7 +77,7 @@ await shot('e2e-dialog');
 await page.click('dialog[open] .btn.primary');
 s = await S();
 const created = s.lessons.at(-1);
-check('Speichern legt Stunde mit Dauer 2 an (Fr, 4. Std.)', s.lessons.length === before + 1 && created.day === 4 && created.start === 3 && created.length === 2 && created.teacherIds.length === 1, JSON.stringify(created));
+check('Speichern legt Stunde mit Dauer 2 an (aufgezogener Slot)', s.lessons.length === before + 1 && created.day === spot.d && created.start === spot.p && created.length === 2 && created.teacherIds.length === 1, JSON.stringify(created));
 
 // 5) Lehrkraft per Drag auf Stunde ziehen
 await page.click('.tab:has-text("Lehrkräfte")');

@@ -3,7 +3,7 @@
 //
 // Zustand
 //   settings      { schoolName, days, periods:[{label,start,end}] }
-//   subjects      { id,name,short,color,preferMorning }
+//   subjects      { id,name,short,color,preferMorning,blockLength }  (blockLength > 1 = Blockfach, z. B. Freiarbeit)
 //   classes       { id,name,kind:'familie'|'kurs',stufen[],size,members[{classId,share}],subjectId,color }
 //   teachers      { id,name,short,deputat,fixedShare,subjects[],stufen[],fixedClassIds[],blocked[{day,period}],maxPerDay,color }
 //   curriculum    { [familienId]: { [subjectId]: Wochenstunden } }  (Stundentafel / Soll)
@@ -23,7 +23,7 @@ export const DEFAULT_PERIODS = [
 ];
 
 export const DEFAULTS = {
-  subjects: { name: '', short: '', color: '#6b7280', preferMorning: false },
+  subjects: { name: '', short: '', color: '#6b7280', preferMorning: false, blockLength: 0 },
   classes: { name: '', kind: 'familie', stufen: [], size: 0, members: [], subjectId: null, color: '#94a3b8' },
   teachers: { name: '', short: '', deputat: 0, fixedShare: 0.5, subjects: [], stufen: [], fixedClassIds: [], blocked: [], maxPerDay: null, color: null },
   lessons: { day: 0, start: 0, length: 1, subjectId: null, classes: [], teacherIds: [], room: '', note: '', locked: false },

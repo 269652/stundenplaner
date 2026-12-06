@@ -17,19 +17,22 @@ export function openLessonDialog(store, { lessonId = null, defaults = {} } = {})
   let autoTeacher = !existing && !f.teacherIds.length; // solange nicht manuell gewählt, automatisch füllen
   let stufePick = allStufen(state0)[0] ?? 1;
 
+  let lengthTouched = !!existing || (defaults.length ?? 1) > 1; // vom Nutzer gewählte Dauer nie überschreiben
+  const applyBlock = () => { const b = subjectOf(ws, f.subjectId)?.blockLength; if (!lengthTouched && b > 1) f.length = b; };
   const clampLen = () => { f.length = Math.max(1, Math.min(f.length, ws.settings.periods.length - f.start)); };
   const autoFillTeacher = () => {
     if (!autoTeacher || !f.classes.length) return;
     const best = rankTeachers(ws, { subjectId: f.subjectId, classes: f.classes, day: f.day, start: f.start, length: f.length, ignoreLessonId: lessonId }).find(r => r.eligible && r.qualified);
     f.teacherIds = best ? [best.teacherId] : [];
   };
+  applyBlock();
   autoFillTeacher();
 
   const title = existing ? 'Stunde bearbeiten' : 'Neue Stunde';
   return openDialog({
     title, wide: true,
     build: (close, body) => {
-      const redraw = () => { clampLen(); autoFillTeacher(); body.replaceChildren(content()); };
+      const redraw = () => { applyBlock(); clampLen(); autoFillTeacher(); body.replaceChildren(content()); };
 
       const save = () => {
         if (!f.classes.length) return toast('Bitte mindestens eine Klasse oder einen Kurs wählen.', 'bad');
@@ -99,7 +102,7 @@ export function openLessonDialog(store, { lessonId = null, defaults = {} } = {})
           .filter(o => o.value === '' || !f.classes.some(c => c.classId === o.value));
         return h('div', { class: 'form' },
           h('div', { class: 'grid2' },
-            field('Fach', select(ws.subjects.map(s => ({ value: s.id, label: s.name })), f.subjectId, v => { f.subjectId = v; redraw(); })),
+            field('Fach', select(ws.subjects.map(s => ({ value: s.id, label: s.name })), f.subjectId, v => { f.subjectId = v; redraw(); }), subjectOf(ws, f.subjectId)?.blockLength > 1 ? `Blockfach: läuft als ${subjectOf(ws, f.subjectId).blockLength}-Std.-Block mit einer Lehrkraft` : null),
             field('Raum', h('input', { value: f.room, oninput: e => { f.room = e.target.value; }, onchange: redraw, placeholder: 'optional' }))),
           field('Klassen / Kurse', h('div', null, classRows(),
             h('div', { class: 'row tight' },
@@ -120,7 +123,7 @@ export function openLessonDialog(store, { lessonId = null, defaults = {} } = {})
           h('div', { class: 'grid3' },
             field('Tag', select(dayOptions(ws), f.day, v => { f.day = +v; redraw(); })),
             field('Beginn', select(periodOptions(ws), f.start, v => { f.start = +v; redraw(); })),
-            field('Dauer (Stunden)', select(Array.from({ length: ws.settings.periods.length - f.start }, (_, i) => ({ value: i + 1, label: `${i + 1}` })), f.length, v => { f.length = +v; redraw(); }))),
+            field('Dauer (Stunden)', select(Array.from({ length: ws.settings.periods.length - f.start }, (_, i) => ({ value: i + 1, label: `${i + 1}` })), f.length, v => { lengthTouched = true; f.length = +v; redraw(); }))),
           suggestions(),
           field('Notiz', h('input', { value: f.note, oninput: e => { f.note = e.target.value; }, placeholder: 'optional' })),
           h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.locked, onchange: e => { f.locked = e.target.checked; } }), ' Fixiert (bleibt beim Optimieren und Ziehen unverändert)'),

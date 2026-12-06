@@ -11,11 +11,11 @@ export function createDemoState(today = todayISO()) {
   const add = (coll, p) => { const r = addItem(s, coll, p); s = r.state; return r.id; };
 
   const subj = {};
-  for (const [id, name, short, color, preferMorning] of [
-    ['fa', 'Freiarbeit', 'FA', '#2563eb', true], ['de', 'Deutsch', 'De', '#dc2626', true], ['ma', 'Mathematik', 'Ma', '#7c3aed', true],
+  for (const [id, name, short, color, preferMorning, blockLength = 0] of [
+    ['fa', 'Freiarbeit', 'FA', '#2563eb', true, 3], ['de', 'Deutsch', 'De', '#dc2626', true], ['ma', 'Mathematik', 'Ma', '#7c3aed', true],
     ['su', 'Sachunterricht', 'Su', '#16a34a', false], ['en', 'Englisch', 'En', '#0891b2', false], ['re', 'Religion', 'Rel', '#ca8a04', false],
     ['et', 'Ethik', 'Eth', '#a16207', false], ['ku', 'Kunst', 'Ku', '#db2777', false], ['mu', 'Musik', 'Mu', '#ea580c', false], ['sp', 'Sport', 'Sp', '#0d9488', false],
-  ]) subj[id] = add('subjects', { id, name, short, color, preferMorning });
+  ]) subj[id] = add('subjects', { id, name, short, color, preferMorning, blockLength });
 
   const cls = {};
   for (const [id, stufen, size, color] of [['F11', [1, 2], 24, '#93c5fd'], ['F12', [1, 2], 23, '#86efac'], ['F21', [3, 4], 25, '#fcd34d'], ['F22', [3, 4], 24, '#f9a8d4']])

@@ -88,3 +88,8 @@ test('removeItem(subject) löscht Stunden und Kurse dieses Fachs', () => {
   assert.deepEqual(s.curriculum.F11, { de: 4 });
   assert.ok(!s.teachers.some(t => t.subjects.includes('re')));
 });
+
+test('Fächer haben blockLength (Standard 0 = Einzelstunden)', () => {
+  assert.equal(normalizeState({ subjects: [{ id: 'x', name: 'X' }] }).subjects[0].blockLength, 0);
+  assert.equal(addItem(miniState(), 'subjects', { name: 'Neu' }).state.subjects.at(-1).blockLength, 0);
+});

@@ -145,3 +145,6 @@ export function missingLessons(state) {
   }
   return out;
 }
+
+/** Länge der nächsten zu planenden Einheit: Blockfach (z. B. Freiarbeit) am Stück, sonst Einzelstunde. */
+export const chunkLength = (subject, missing) => (subject?.blockLength > 1 ? Math.max(1, Math.min(subject.blockLength, missing)) : 1);

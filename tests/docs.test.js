@@ -21,7 +21,7 @@ test('alle Markdown-Links in README und docs/ zeigen auf existierende Dateien', 
 test('MECHANIKEN.md beschreibt jede Konfliktart und jede Kernmechanik', () => {
   const md = read('docs/MECHANIKEN.md');
   for (const k of Object.keys(CONFLICT_TYPES)) assert.ok(md.includes(`\`${k}\``), `Konfliktart ${k} fehlt in MECHANIKEN.md`);
-  for (const term of ['Anteil', 'Kurs', 'Fach + Stufe', 'Deputat', 'Vertretung', 'Hohlstunde', 'Simulated Annealing', 'Stundentafel', 'Undo', 'Fairness'])
+  for (const term of ['Anteil', 'Kurs', 'Fach + Stufe', 'Deputat', 'Vertretung', 'Hohlstunde', 'Simulated Annealing', 'Stundentafel', 'Undo', 'Fairness', 'Blockfach'])
     assert.ok(md.includes(term), `Begriff „${term}“ fehlt in MECHANIKEN.md`);
 });
 

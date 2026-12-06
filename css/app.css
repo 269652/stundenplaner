@@ -135,3 +135,4 @@ dialog.dlg::backdrop { background: rgba(15,23,42,.5); }
 .row.tight { margin: 4px 0; flex-wrap: nowrap; } .row.tight.sub { flex-wrap: wrap; margin-top: 10px; } .grow { flex: 1; min-width: 0; }
 select.plain { border: 0; background: transparent; font-weight: 600; padding: 0 16px 0 0; width: auto; max-width: 100%; cursor: pointer; }
 .row.end.foot { position: sticky; bottom: -18px; background: #fff; margin: 8px -18px -18px; padding: 12px 18px; border-top: 1px solid var(--line); z-index: 3; }
+.field > input[type=color] { width: 54px; } .field > .segs { align-self: flex-start; }

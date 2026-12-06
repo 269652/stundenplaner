@@ -43,6 +43,7 @@ Tabelle aller Lehrkräfte mit **Deputat**, **Anteil feste Klassen** und **variab
 ## Fächer & Stundentafel
 
 * **Fächer** mit Kürzel, Farbe und „bevorzugt vormittags“ (Kernfächer legen Auto-Planung und Optimierer früh).
+* **Block am Stück** (z. B. für die **Freiarbeit**): Stellt man 2, 3 oder 4 Stunden ein, wird das Fach als zusammenhängender Block mit einer Lehrkraft geplant – beim Anlegen einer Stunde ist die Dauer vorbelegt, „Fehlende planen“ und die Vorschläge bilden Blöcke (5 h Freiarbeit = 3 + 2).
 * **Stundentafel**: Soll-Wochenstunden je Familienklasse und Fach (Zahl eintragen, darunter steht das aktuelle Ist). Abweichungen sind gelb/rot hinterlegt. „⧉ kopieren“ überträgt die Tafel auf Klassen mit gleichen Stufen.
 
 ## Abwesenheit & Vertretung
